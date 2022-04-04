@@ -7,13 +7,31 @@ from sys import stdout
 import operator
 from pprint import pprint
 from argparse import ArgumentParser
+from itertools import zip_longest
+
+separator = "   |   "
 
 def sort(filename):
     with open(filename) as stream:
         records = {}
         lines = stream.readlines()
+        first_part = []
+        second_part = []
         for line in lines:
+            if separator in line:
+                try:
+                    line, additional_line = line.split(separator)
+                except:
+                    print("F", filename)
+                    print("L", repr(line))
+                    print("LS", line.split(separator))
+                    raise
+                additional_line = additional_line.rstrip()
+                second_part.append(additional_line)
             line = line.rstrip()
+            first_part.append(line)
+        lines = first_part + second_part
+        for line in lines:
             if not line:
                 continue
             if line.startswith(" "):
@@ -57,12 +75,39 @@ def sort(filename):
                 else:
                     records[main] = parts
 
-    pprint(records)
+    # Format, while splitting in two columns.
+
+    # First, we make blocks of lines, one block for each record
+    output_records = []
+    for name, parts in sorted(records.items()):
+        output_record = [name]
+        if parts:
+            output_record += ["    "+part for part in sorted(parts)]
+        output_records.append(output_record)
+
+    # FIXME: Now split into two balanced columns, where the second
+    # column cannot be taller than the first.
+    split = len(output_records)
+    while "looping":
+        first_column = sum(output_records[:-split], [])
+        second_column = sum(output_records[-split:], [])
+        if len(second_column) < len(first_column):
+            break
+
+        split -= 1
+
+    # Make first column as wide as needed.
+    width_first = max(len(x) for x in first_column)
+
+    # Now produce new output:
+    output = []
+    for first, second in zip_longest(first_column, second_column, fillvalue=""):
+        output.append("%*s%s%s\n" % (-width_first, first, separator, second))
+
+
     with open(filename+".new", "w") as stream:
-        for name, parts in sorted(records.items()):
-            stream.write(name + "\n")
-            if parts:
-                stream.write("    " + "\n    ".join(sorted(parts)) + "\n")
+        stream.writelines(output)
+
     try:
         os.remove(filename+".bak")
     except FileNotFoundError:
@@ -78,7 +123,11 @@ def main():
 
     if not args.args:
         # No arguments: work on all Primes.Owned.* files.
-        args.args = [x for x in os.listdir(".") if x.startswith("Primes.Owned") and not x.endswith("~") and not x.endswith(".new") and not x.endswith(".bak")]
+        args.args = [x for x in os.listdir(".") if (x.endswith("Primes")
+                                                    and x.count(".") == 1
+                                                    and not x.endswith("~")
+                                                    and not x.endswith(".new")
+                                                    and not x.endswith(".bak"))]
     print(args)
 
     for file in args.args:
