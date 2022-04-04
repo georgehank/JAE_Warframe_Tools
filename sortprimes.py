@@ -11,7 +11,7 @@ from itertools import zip_longest
 
 separator = "   |   "
 
-def sort(filename):
+def read_records(filename):
     with open(filename) as stream:
         records = {}
         lines = stream.readlines()
@@ -75,7 +75,13 @@ def sort(filename):
                 else:
                     records[main] = parts
 
+    return records
+
+def sort(filename):
     # Format, while splitting in two columns.
+
+    # Read data
+    records = read_records(filename)
 
     # First, we make blocks of lines, one block for each record
     output_records = []
