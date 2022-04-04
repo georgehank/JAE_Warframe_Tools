@@ -49,9 +49,11 @@ def read_records(filename):
                         # We have this whole piece, warframe or weapon
                         # or whatever, so don't split, it's just one
                         # line "Ivara DONE" for example.  Also then
-                        # don't add parts.
-                        main = line
-                        part = None
+                        # don't add parts.  We do create a key in the
+                        # dict with the frame/weapons.  For
+                        # saferelics.py (and we write one line in
+                        # output for this record)
+                        pass
                     else:
                         # Now make sure the second part isn't a number
                         try:
@@ -86,9 +88,12 @@ def sort(filename):
     # First, we make blocks of lines, one block for each record
     output_records = []
     for name, parts in sorted(records.items()):
-        output_record = [name]
-        if parts:
-            output_record += ["    "+part for part in sorted(parts)]
+        if "DONE" in parts:
+            output_record = [name + " DONE"]
+        else:
+            output_record = [name]
+            if parts:
+                output_record += ["    "+part for part in sorted(parts)]
         output_records.append(output_record)
 
     # FIXME: Now split into two balanced columns, where the second
