@@ -11,10 +11,13 @@ from collections import defaultdict
 import re
 from pprint import pprint
 
+from singleton import singleton
+
 DROP_CLASSES = {200: "Rare",
                 1100: "Uncommon",
                 2533: "Common"}
 
+@singleton
 class Relics:
     def __init__(self):
         with open("warframe.droptables.html") as dropfile:
