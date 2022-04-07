@@ -1,0 +1,36 @@
+• Problem: *.Primes needs to contain $NEED and $HAVE
+
+For saferelics.py, we need a file that contains what $ACCOUNT *HAS*…
+both warframes (even the pure blueprints, *another* problem for the
+main blueprints) and weapons.  Weapons are a bit tricky, because right
+now, I have only the bits I *need* in there (in contrast to the
+frames, where I have only the already-built components, and not a
+single blueprint)
+
+Why?  Well, the file is both for me to see which parts I need to
+select at end of relic mission: for frames, I need the already-built
+components, because the game doesn't tell me "You have this part built
+already", it only shows me when I have *this* blueprint in my
+inventory.
+
+And for weapons, I need specifically the "you need *two* of this part"
+so I can see that I (might) want to select a component even though the
+game tells me I already have it, when I know (from the file) that I
+actually need *two* (twin guns need two barrels and receivers, melee
+weapons might need two blades, or two handles, or two blades and two
+handles)
+
+But I also now, for saferelics, need to have a file (and the
+$ACCOUNT.Primes file is a good central place, I don't want to have to
+maintain *two* files) that, well, has all the parts/blueprints I
+already have.  All of them, even when the game tells me this info in
+the end-of-mission screen… I have no way of accessing this info via
+script outside of the game (for shame, DE, for shame).
+
+
+Solutions: For 'frames, easy, just add all the blueprints.  I don't
+need to mark those as built/non-built, that info can (for now :D) stay
+in-game.  The main blueprint?  Add a "MAIN" part.  All caps?  All caps
+(code will be leniently accept "main", and capitalize it on reading)
+
+For weapons… fuck.  :D
