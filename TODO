@@ -34,3 +34,58 @@ in-game.  The main blueprint?  Add a "MAIN" part.  All caps?  All caps
 (code will be leniently accept "main", and capitalize it on reading)
 
 For weapons… fuck.  :D
+
+Ah, idea: I *enter* a new weapon component acquired with
+
+    <weapon> <component> 1
+
+saferelics.py then edits this into
+
+    <weapon>
+        <component> 1/N
+
+with N being the number of copies I need of this component.
+
+saferelics can tell that I added a newly acquired component by the
+missing "/".
+
+The size of the file/list getting big is not a problem, I have a big
+screen and a small font and I *can* go to more than two columns
+(although the code currently only deals with two columns very
+explicitly, I need to generalize/refactor it for more columns).
+
+And the size also is not a problem because even with using WFCD's
+blueprints, we only add info we *need* by which components I already
+acquired.  If I don't have any parts of weapon "X" (hah :D), I don't
+put the blueprint data of it into $ACCOUNT.Primes.
+
+* Use WFCD's blueprints data
+
+The WFCD project on github has complete (and up-to-date) blueprint
+data (from some DE dump if I'm not mistaken).  Use this to do the part
+about knowing how many parts a weapon needs.
+
+* Use WFCD for relic info too
+
+It does contain the info, so why not use it when we use it for
+blueprints already?  Using one source is better than two.  *And* it's
+not HTML but JSON already.
+
+* Parse multiple "blocks" for same item correctly
+
+<weapon A>
+   <part B>
+<weapon A>
+   <part C>
+
+should give the same result as
+
+<weapon A> <part B>
+<weapon A> <part C>
+
+and
+
+<weapon A>
+   <part B>
+   <part C>
+
