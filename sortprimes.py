@@ -9,9 +9,13 @@ from pprint import pprint
 from argparse import ArgumentParser
 from itertools import zip_longest
 
+from warframe_items import Blueprints
+
 separator = "   |   "
 
 def read_records(filename):
+    blueprints = Blueprints()
+
     with open(filename) as stream:
         records = {}
         lines = stream.readlines()
@@ -35,47 +39,66 @@ def read_records(filename):
             if not line:
                 continue
             if line.startswith(" "):
-                # line is a continuation
+                # line is a continuation, and it *must* contain a part
                 parts.append(line.strip())
             else:
                 # Start line might contain a part, like "Baza Barrel".  Split and put "Barrel" in next line
                 try:
-                    _parts = line.rsplit(None, 1)
+                    _parts = line.split(None, 1)
                 except:
                     raise
+                blueprint = blueprints[_parts[0]]
+                main = _parts[0]
                 if len(_parts) > 1:
-                    main, part = _parts
-                    if part == "DONE":
-                        # We have this whole piece, warframe or weapon
-                        # or whatever, so don't split, it's just one
-                        # line "Ivara DONE" for example.  Also then
-                        # don't add parts.  We do create a key in the
-                        # dict with the frame/weapons.  For
-                        # saferelics.py (and we write one line in
-                        # output for this record)
-                        pass
-                    else:
-                        # Now make sure the second part isn't a number
-                        try:
-                            int(part)
-                        except ValueError:
-                            # Just ignore it, main and part are proper splits
-                            pass
-                        else:
-                            main = line
-                            part = None
-
+                    part = _parts[1]
                 else:
-                    main = _parts[0]
                     part = None
                 if part:
                     parts = [part]
                 else:
                     parts = []
                 if main in records:
-                    records[main] += parts
+                    records[main].extend(parts)
                 else:
                     records[main] = parts
+                parts = records[main]
+
+    pprint(records)
+
+    # Go through records
+    for main, parts in records.items():
+        blueprint = blueprints[main]
+        _parts = {}
+        for part in parts:
+            try:
+                part, count = part.rsplit(None, 1)
+            except ValueError:
+                count = "1"
+            if "/" in count:
+                count = int(count.split("/")[0])
+            else:
+                count = int(count)
+            _parts[part] = count
+        category = blueprint['category']
+        if category == 'warframe':
+            assert (value == 1 for value in blueprint['components'].values())
+        elif category == 'weapon':
+            components = blueprint['components']
+            for part in components:
+                if part in _parts:
+                    have = _parts[part]
+                    need = components[part]
+                    if have > need:
+                        have = need
+                    _parts[part] = (have, need)
+            records[main] = _parts
+        elif category == 'sentinel':
+            assert (value == 1 for value in blueprint['components'].values())
+        else:
+            raise NotImplementedError("Blueprint category '%s' not handled" % category)
+
+
+    pprint(records)
 
     return records
 
@@ -93,7 +116,16 @@ def sort(filename):
         else:
             output_record = [name]
             if parts:
-                output_record += ["    "+part for part in sorted(parts)]
+                if isinstance(parts, list):
+                    if "MAIN" in parts:
+                        output_record += ["    MAIN"]
+                        parts.remove("MAIN")
+                    output_record += ["    "+part for part in sorted(parts)]
+                elif isinstance(parts, dict):
+                    if "MAIN" in parts:
+                        output_record += ["    MAIN"]
+                        del parts["MAIN"]
+                    output_record += ["    %s %s/%s" % ((part,) + parts[part]) for part in sorted(parts)]
         output_records.append(output_record)
 
     # FIXME: Now split into two balanced columns, where the second

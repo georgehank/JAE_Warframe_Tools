@@ -1,0 +1,171 @@
+#!/usr/bin/env python3
+
+# Read warframe-items/data/json/All.json, extracting the data I need.
+
+from pprint import pprint
+import json
+import operator
+from collections import defaultdict
+
+import sys
+from pprint import PrettyPrinter
+
+from singleton import singleton
+
+class NoStringWrappingPrettyPrinter(PrettyPrinter):
+    def _format(self, object, *args):
+        if isinstance(object, str):
+            width = self._width
+            self._width = sys.maxsize
+            try:
+                super()._format(object, *args)
+            finally:
+                self._width = width
+        else:
+            super()._format(object, *args)
+
+pprint = NoStringWrappingPrettyPrinter(width=10).pprint
+
+DROP_CLASSES = {200: "Rare",
+                1100: "Uncommon",
+                2533: "Common"}
+
+BLUEPRINT_CATEGORY = {'Secondary': 'weapon',
+                      'Melee': 'weapon',
+                      'Primary': 'weapon',
+                      'Sentinels': 'sentinel',
+                      'Arch-Gun': 'weapon',
+                      'Archwing': 'archwing',
+                      'Warframes': 'warframe'}
+
+_relics = None
+@singleton
+class Relics:
+    pass
+
+
+_blueprints = None
+@singleton
+class Blueprints:
+    def __getitem__(self, key):
+        print("Blueprints.__getitem__(%r)" % key)
+        if key not in _blueprints:
+            pprint(_blueprints)
+        return _blueprints[key]
+
+def _analyze():
+    global _relics
+    global _blueprints
+    with open("warframe-items/data/json/All.json") as stream:
+        all_json = json.load(stream)
+    # Compare all the items' keys, maybe some keys are shared by all
+    # items?
+    all_keys = None
+    for item in all_json:
+        keys = set(item.keys())
+        if all_keys is None:
+            all_keys = keys
+        else:
+            all_keys = all_keys & keys
+        #print(all_keys)
+    all_keys = sorted(all_keys)
+    getter = operator.itemgetter(*all_keys)
+
+    _relics = dict()
+    _blueprints = dict()
+
+    # omegaAttenuation is the numeric value of the Riven "Disposition".
+    categories = set()
+    dispositions = defaultdict(set)
+    for item in all_json:
+        categories.add(item['category'])
+        #sliced_item = dict(zip(all_keys, getter(item)))
+        name = item['name']
+        if 'Prime' in item['name']:
+            if item['category'] in ('Glyphs', 'Skins', 'Node', 'Mods'):
+                continue
+            if 'omegaAttenuation' in item:
+                assert 'disposition' in item, item['name']
+            if 'disposition' in item:
+                assert 'omegaAttenuation' in item, item['name']
+                dispositions[item['disposition']].add(item['omegaAttenuation'])
+            if name in [
+                    'Artemis Bow Prime', # Ivara Prime's exalted weapon
+                    'Deconstructor Prime', # Automatically acquired by getting Helios Prime
+                    'Deth Machine Rifle Prime', # Auto via Dethcube Prime
+                    'Dex Pixia Prime', # Titania Prime's exalted
+                    'Diwata Prime', # Titania Prime again
+                    'Exalted Prime Blade', #Excalibur Prime's Exalted Blade
+                    'Excalibur Prime', # "Founders" exclusive
+                    'Garuda Prime Talons', # Garuda Prime's exalted weapon
+                    'Iron Staff Prime', # Wukong Prime's exalted
+                    'Lato Prime', # "Founders" exclusive
+                    'Prime Laser Rifle', # Auto via Wyrm Prime
+                    'Regulators Prime', # Mesa Prime's exalted
+                    'Skana Prime', # Third "Founders" exclusive item
+                    'Sweeper Prime', # Auto via Carrier Prime
+                    'Valkyr Prime Talons', # Valkyr Prime's exalted
+                    'Distilling Extractor Prime', # Only from some Prime Packs
+                    'Titan Extractor Prime', # Only from some Prime Packs
+            ]:
+                continue
+            category = item['category']
+
+            if 'components' not in item:
+                pprint(item)
+                break
+            components = {}
+            for component in item['components']:
+                component_name, component_count = component['name'], component['itemCount']
+                # Skip these:
+                if component_name in ['Orokin Cell', 'Oxium', 'Nitain Extract']:
+                    continue
+                if component_name in components:
+                    assert component_count == 1
+                    components[component_name] += 1
+                else:
+                    components[component_name] = component_count
+                for drop in component['drops']:
+                    location = drop['location']
+                    assert ' Relic (' in location or location.endswith(' Relic'), drop
+                    #pprint(drop)
+                    if not location.endswith(' Relic'):
+                        continue
+                    # Base unrefined relic is the drop
+                    relic_name = location[:-6]
+                    _relics[relic_name] = _relics.get(relic_name, {})
+                    assert ' Prime ' in drop['type'], drop
+                    drop_class = DROP_CLASSES[int(drop['chance']*10000)]
+                    _relics[relic_name][drop_class] = _relics[relic_name].get(drop_class, set())
+                    _relics[relic_name][drop_class].add(drop['type'].replace(' Prime ', ' '))
+            if category == "Warframes":
+                assert components == dict(Blueprint=1, Chassis=1, Systems=1, Neuroptics=1), (components, name, item)
+            assert name.endswith( ' Prime'), name
+            _blueprints[name[:-6]] = _blueprints.get(name[:-6], {})
+            _blueprints[name[:-6]]['components'] = components
+            try:
+                _blueprints[name[:-6]]['category'] = BLUEPRINT_CATEGORY[category]
+            except:
+                print(name)
+                raise
+    # pprint(_blueprints)
+    # print(categories)
+    for key, values in dispositions.items():
+        dispositions[key] = sorted(values)
+    # pprint(dict(dispositions))
+    for relic_name, drops in _relics.items():
+        for drop_class, drop_set in drops.items():
+            drops[drop_class] = sorted(drop_set)
+
+    # category=='Relics' are top-level items that have a list 'drops'
+    # of drop locations/enemies.  They don't give possible contents.
+    # Those are collated from the items dropped by relics.
+
+_analyze()
+
+def main():
+    relics = Relics()
+    blueprints = Blueprints()
+
+if __name__ == "__main__":
+    main()
