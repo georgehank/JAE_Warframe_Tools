@@ -3,15 +3,17 @@
 import sys
 import os
 from sys import stdout
+import re
 
 import operator
 from pprint import pprint
 from argparse import ArgumentParser
 from itertools import zip_longest
+from collections import defaultdict
 
 from warframe_items import Blueprints
 
-separator = "   |   "
+output_separator = "  |  "
 
 def read_records(filename):
     blueprints = Blueprints()
@@ -19,22 +21,32 @@ def read_records(filename):
     with open(filename) as stream:
         records = {}
         lines = stream.readlines()
-        first_part = []
-        second_part = []
+        parts = []
+        match = re.search(r"(?P<space> +)\|(?P=space)", lines[0])
+        input_separator = match.group(0)
         for line in lines:
-            if separator in line:
+            line = line.rstrip(" |\n")
+            if '|' in line:
                 try:
-                    line, additional_line = line.split(separator)
+                    columns = line.split(input_separator)
                 except:
                     print("F", filename)
                     print("L", repr(line))
-                    print("LS", line.split(separator))
+                    print("LS", line.split(input_separator))
                     raise
-                additional_line = additional_line.rstrip()
-                second_part.append(additional_line)
-            line = line.rstrip()
-            first_part.append(line)
-        lines = first_part + second_part
+                if not parts:
+                    parts = [[column.rstrip()] for column in columns]
+                else:
+                    for i, column in enumerate(columns):
+                        if column.strip():
+                            parts[i].append(column.rstrip())
+            else:
+                if not parts:
+                    parts = [[line.rstrip()]]
+                else:
+                    parts[0].append(line.rstrip())
+
+        lines = sum(parts, [])
         for line in lines:
             if not line:
                 continue
@@ -43,16 +55,21 @@ def read_records(filename):
                 parts.append(line.strip())
             else:
                 # Start line might contain a part, like "Baza Barrel".  Split and put "Barrel" in next line
-                try:
-                    _parts = line.split(None, 1)
-                except:
-                    raise
-                blueprint = blueprints[_parts[0]]
-                main = _parts[0]
-                if len(_parts) > 1:
-                    part = _parts[1]
-                else:
-                    part = None
+                prefix = 1
+                while "looping":
+                    # print("LINE", repr(line))
+                    # print("PREFIX", prefix)
+                    try:
+                        _parts = line.split(None, prefix)
+                    except:
+                        raise
+                    # print("_PARTS", repr(_parts))
+                    main = " ".join(_parts[:prefix])
+                    part = " ".join(_parts[prefix:])
+                    # print("MAIN", repr(main))
+                    if main in blueprints:
+                        break
+                    prefix += 1
                 if part:
                     parts = [part]
                 else:
@@ -63,7 +80,7 @@ def read_records(filename):
                     records[main] = parts
                 parts = records[main]
 
-    pprint(records)
+    #pprint(records)
 
     # Go through records
     for main, parts in records.items():
@@ -77,7 +94,11 @@ def read_records(filename):
             if "/" in count:
                 count = int(count.split("/")[0])
             else:
-                count = int(count)
+                try:
+                    count = int(count)
+                except ValueError:
+                    part = part + ' ' + count
+                    count = 1
             _parts[part] = count
         category = blueprint['category']
         if category == 'warframe':
@@ -98,11 +119,46 @@ def read_records(filename):
             raise NotImplementedError("Blueprint category '%s' not handled" % category)
 
 
-    pprint(records)
+    #pprint(records)
 
     return records
 
-def sort(filename):
+def split_ncolumns(output_records, ncolumns, max_height):
+    #print("split_ncolumns(%d,%s,%r,%r)" % (len(output_records), repr(output_records)[:100], ncolumns, max_height))
+    if ncolumns == 1:
+        column = sum(output_records, [])
+        #print("C", column)
+        #print("MH", max_height)
+        #print("len(C)", len(column))
+        if len(column) <= max_height:
+            yield [column], [len(column)]
+    else:
+        split = 1
+        # snake # loop:
+        while "looping":
+            last_column = sum(output_records[-split:], [])
+            first_columns = output_records[:-split]
+            if not first_columns:
+                # Nothing for the start:
+                break
+            for columns, column_heights in split_ncolumns(first_columns, ncolumns-1, max_height):
+                #print(">", column_heights)
+                #print("len(LC)", len(last_column))
+                try:
+                    if len(last_column) <= column_heights[-1]:
+                        yield columns + [last_column], column_heights + [len(last_column)]
+                except GeneratorExit:
+                    raise
+                except:
+                    print(">>>>>>>>>>>>> ERROR 2")
+                    import traceback
+                    traceback.print_exc()
+                    print(repr(last_column))
+                    print(repr(column_heights))
+                    raise
+            split += 1
+
+def sort(filename, width=None, height=None):
     # Format, while splitting in two columns.
 
     # Read data
@@ -125,28 +181,41 @@ def sort(filename):
                     if "MAIN" in parts:
                         output_record += ["    MAIN"]
                         del parts["MAIN"]
-                    output_record += ["    %s %s/%s" % ((part,) + parts[part]) for part in sorted(parts)]
+                    try:
+                        output_record += ["    %s %s/%s" % ((part,) + parts[part]) for part in sorted(parts)]
+                    except:
+                        print("PARTS 2", parts)
+                        raise
         output_records.append(output_record)
 
-    # FIXME: Now split into two balanced columns, where the second
-    # column cannot be taller than the first.
-    split = len(output_records)
-    while "looping":
-        first_column = sum(output_records[:-split], [])
-        second_column = sum(output_records[-split:], [])
-        if len(second_column) < len(first_column):
+    # Now split into N balanced columns, where the second and
+    # following column cannot be taller than the first.  In fact, the
+    # n-th column shall never be longer than the (n-1)-th column.  So,
+    # each column is at most as tall as the preceding column.  FIXME:
+    # this code is for only two columns, extend for N.
+
+    # Since this is going into a file that is displayed in an Emacs
+    # window, and this Emacs' windows are 132x59, I want to restrict
+    # the height, and grow as many columns as needed/possible.
+    for ncolumns in range(1, 11):
+        splitter = split_ncolumns(output_records, ncolumns, height)
+        try:
+            columns, column_heights = next(splitter)
             break
+        except StopIteration:
+            pass
 
-        split -= 1
-
-    # Make first column as wide as needed.
-    width_first = max(len(x) for x in first_column)
+    # Make all columns as wide as needed.
+    column_widths = [max(len(x) for x in column) for column in columns]
 
     # Now produce new output:
     output = []
-    for first, second in zip_longest(first_column, second_column, fillvalue=""):
-        output.append("%*s%s%s\n" % (-width_first, first, separator, second))
-
+    for _columns in zip_longest(*columns, fillvalue=""):
+        output_columns = []
+        for i, column in enumerate(_columns):
+            if column:
+                output_columns.append("%*s" % (-column_widths[i], column))
+        output.append(output_separator.join(output_columns).rstrip() + '\n')
 
     with open(filename+".new", "w") as stream:
         stream.writelines(output)
@@ -160,9 +229,11 @@ def sort(filename):
 
 def main():
     parser = ArgumentParser()
+    parser.add_argument("--height", type=int, default=0)
+    parser.add_argument("--width", type=int, default=0)
     parser.add_argument("args", nargs="*")
     args = parser.parse_args()
-    print(args)
+    #print(args)
 
     if not args.args:
         # No arguments: work on all Primes.Owned.* files.
@@ -171,10 +242,10 @@ def main():
                                                     and not x.endswith("~")
                                                     and not x.endswith(".new")
                                                     and not x.endswith(".bak"))]
-    print(args)
+    #print(args)
 
     for file in args.args:
-        sort(file)
+        sort(file, width=args.width or None, height=args.height or None)
 
 if __name__ == "__main__":
     main()
