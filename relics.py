@@ -13,6 +13,10 @@ from pprint import pprint
 
 from singleton import singleton
 
+raise HELL
+# This isn't used anymore, I'm using the warframe-items repo on
+# github.  Which has blueprints, and a "vaulted" flag.
+
 DROP_CLASSES = {200: "Rare",
                 1100: "Uncommon",
                 2533: "Common"}
@@ -103,7 +107,34 @@ class Relics:
             self._relics[relic_name] = dict(d)
 
 def main():
-    Relics()
+    import sys
+    from pprint import PrettyPrinter
+
+    class NoStringWrappingPrettyPrinter(PrettyPrinter):
+        def _format(self, object, *args):
+            if isinstance(object, str):
+                width = self._width
+                self._width = sys.maxsize
+                try:
+                    super()._format(object, *args)
+                finally:
+                    self._width = width
+            else:
+                super()._format(object, *args)
+
+    pprint = NoStringWrappingPrettyPrinter(width=10).pprint
+    relics = Relics()._relics
+    for relic_name, relic_contents in relics.items():
+        for drop_class, drops in relic_contents.items():
+            for removal in ["Forma Blueprint",
+                            "Kavasa Buckle",
+                            "Kavasa Band",
+                            "Kavasa Kubrow Collar Blueprint"]:
+                try:
+                    drops.remove(removal)
+                except ValueError:
+                    pass
+    pprint(relics)
 
 if __name__ == "__main__":
     main()
