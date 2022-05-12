@@ -41,17 +41,41 @@ BLUEPRINT_CATEGORY = {'Secondary': 'weapon',
 _relics = None
 @singleton
 class Relics:
-    pass
+    def __getitem__(self, key):
+        # print("Relics.__getitem__(%r)" % key)
+        if key not in _relics:
+            print(">>>><<<<>>>><<<<>>>><<<<>>>><<<<>>>><<<<")
+            pprint(_relics)
+        return _relics[key]
 
+    def __contains__(self, key):
+        # print("Relics.__contains__(%r)" % key)
+        return key in _relics
+
+
+    def find_drops(self, item, with_rarity=False):
+        # Find all relics that can drop this
+        for relic_name, drops in _relics.items():
+            for drop_rarity, dropped_items in drops.items():
+                if item in dropped_items:
+                    if with_rarity:
+                        yield relic_name, drop_rarity
+                    else:
+                        yield relic_name
 
 _blueprints = None
 @singleton
 class Blueprints:
     def __getitem__(self, key):
-        print("Blueprints.__getitem__(%r)" % key)
+        # print("Blueprints.__getitem__(%r)" % key)
         if key not in _blueprints:
+            print(">>>><<<<>>>><<<<>>>><<<<>>>><<<<>>>><<<<")
             pprint(_blueprints)
         return _blueprints[key]
+
+    def __contains__(self, key):
+        # print("Blueprints.__contains__(%r)" % key)
+        return key in _blueprints
 
 def _analyze():
     global _relics
