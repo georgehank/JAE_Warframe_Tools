@@ -24,7 +24,14 @@ def read_records(filename):
         parts = []
         match = re.search(r"(?P<space> +)\|(?P=space)", lines[0])
         input_separator = match.group(0)
-        for line in lines:
+        updates_from = None
+        for i, line in enumerate(lines):
+            if not line.strip():
+                # Empty line: we're done, what follows is updates…
+                # except if there are |'s in the following lines, then
+                # we fucked up the file :D
+                updates_from = i
+                break
             line = line.rstrip(" |\n")
             if '|' in line:
                 try:
@@ -46,7 +53,13 @@ def read_records(filename):
                 else:
                     parts[0].append(line.rstrip())
 
-        lines = sum(parts, [])
+        updates = []
+        if updates_from:
+            for line in lines[updates_from:]:
+                assert '|' not in line
+                updates.append(line.rstrip())
+
+        lines = sum(parts, []) + updates
         for line in lines:
             if not line:
                 continue
@@ -54,19 +67,20 @@ def read_records(filename):
                 # line is a continuation, and it *must* contain a part
                 parts.append(line.strip())
             else:
-                # Start line might contain a part, like "Baza Barrel".  Split and put "Barrel" in next line
+                # Start line might contain a part, like "Baza Barrel".
+                # Create new record or add to existing
                 prefix = 1
                 while "looping":
-                    # print("LINE", repr(line))
-                    # print("PREFIX", prefix)
+                    #print("LINE", repr(line))
+                    #print("PREFIX", prefix)
                     try:
                         _parts = line.split(None, prefix)
                     except:
                         raise
-                    # print("_PARTS", repr(_parts))
+                    #print("_PARTS", repr(_parts))
                     main = " ".join(_parts[:prefix])
                     part = " ".join(_parts[prefix:])
-                    # print("MAIN", repr(main))
+                    #print("MAIN", repr(main))
                     if main in blueprints:
                         break
                     prefix += 1
@@ -80,7 +94,7 @@ def read_records(filename):
                     records[main] = parts
                 parts = records[main]
 
-    #pprint(records)
+    # pprint(records)
 
     # Go through records
     for main, parts in records.items():
@@ -105,13 +119,20 @@ def read_records(filename):
             assert (value == 1 for value in blueprint['components'].values())
         elif category == 'weapon':
             components = blueprint['components']
+            have_all = True
             for part in components:
                 if part in _parts:
                     have = _parts[part]
                     need = components[part]
                     if have > need:
                         have = need
+                    if have < need:
+                        have_all = False
                     _parts[part] = (have, need)
+                else:
+                    have_all = False
+            if have_all:
+                print("%s HAS ALL PARTS OF %r" % (filename.split(".")[0], main))
             records[main] = _parts
         elif category == 'sentinel':
             assert (value == 1 for value in blueprint['components'].values())
