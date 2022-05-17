@@ -2,8 +2,8 @@
 
 import sys
 import os
-from sys import stdout
 import re
+import time
 
 import operator
 from pprint import pprint
@@ -121,16 +121,20 @@ def read_records(filename):
             components = blueprint['components']
             have_all = True
             for part in components:
-                if part in _parts:
-                    have = _parts[part]
-                    need = components[part]
-                    if have > need:
-                        have = need
-                    if have < need:
+                if part == "Blueprint":
+                    if "MAIN" not in _parts:
                         have_all = False
-                    _parts[part] = (have, need)
                 else:
-                    have_all = False
+                    if part in _parts:
+                        have = _parts[part]
+                        need = components[part]
+                        if have > need:
+                            have = need
+                        if have < need:
+                            have_all = False
+                        _parts[part] = (have, need)
+                    else:
+                        have_all = False
             if have_all:
                 print("%s HAS ALL PARTS OF %r" % (filename.split(".")[0], main))
             records[main] = _parts
