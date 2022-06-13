@@ -67,31 +67,45 @@ def read_records(filename):
                 # line is a continuation, and it *must* contain a part
                 parts.append(line.strip())
             else:
-                # Start line might contain a part, like "Baza Barrel".
-                # Create new record or add to existing
-                prefix = 1
-                while "looping":
-                    #print("LINE", repr(line))
-                    #print("PREFIX", prefix)
-                    try:
-                        _parts = line.split(None, prefix)
-                    except:
-                        raise
-                    #print("_PARTS", repr(_parts))
-                    main = " ".join(_parts[:prefix])
-                    part = " ".join(_parts[prefix:])
-                    #print("MAIN", repr(main))
-                    if main in blueprints:
-                        break
-                    prefix += 1
-                if part:
-                    parts = [part]
+                # If line ends in "VAULTED", it's the main, there's no part affixed.
+                if line.endswith(" VAULTED"):
+                    main = line[:-8]
+                    if main.endswith(" DONE"):
+                        main = main[:-5]
+                        # Cannot have been seen yet
+                        assert main not in records
+                        records[main] = ["DONE"]
+                    else:
+                        # Cannot have been seen yet
+                        assert main not in records
+                        records[main] = []
                 else:
-                    parts = []
-                if main in records:
-                    records[main].extend(parts)
-                else:
-                    records[main] = parts
+
+                    # Start line might contain a part, like "Baza Barrel".
+                    # Create new record or add to existing
+                    prefix = 1
+                    while "looping":
+                        #print("LINE", repr(line))
+                        #print("PREFIX", prefix)
+                        try:
+                            _parts = line.split(None, prefix)
+                        except:
+                            raise
+                        #print("_PARTS", repr(_parts))
+                        main = " ".join(_parts[:prefix])
+                        part = " ".join(_parts[prefix:])
+                        #print("MAIN", repr(main))
+                        if main in blueprints:
+                            break
+                        prefix += 1
+                    if part:
+                        parts = [part]
+                    else:
+                        parts = []
+                    if main in records:
+                        records[main].extend(parts)
+                    else:
+                        records[main] = parts
                 parts = records[main]
 
     # pprint(records)
@@ -117,6 +131,11 @@ def read_records(filename):
         category = blueprint['category']
         if category == 'warframe':
             assert (value == 1 for value in blueprint['components'].values())
+            need = set(blueprint['components'])
+            if _parts != {"DONE":1}:
+                have = set(part if part!= "MAIN" else "Blueprint" for part in _parts)
+                if need == have:
+                    print("%s HAS ALL PARTS OF %r" % (filename.split(".")[0], main))
         elif category == 'weapon':
             components = blueprint['components']
             have_all = True
@@ -189,13 +208,22 @@ def sort(filename, width=None, height=None):
     # Read data
     records = read_records(filename)
 
+    # Access blueprints, for the "vaulted" flag
+    blueprints = Blueprints()
+
     # First, we make blocks of lines, one block for each record
     output_records = []
     for name, parts in sorted(records.items()):
         if "DONE" in parts:
-            output_record = [name + " DONE"]
+            if blueprints[name]['vaulted']:
+                output_record = [name + " DONE VAULTED"]
+            else:
+                output_record = [name + " DONE"]
         else:
-            output_record = [name]
+            if blueprints[name]['vaulted']:
+                output_record = [name + " VAULTED"]
+            else:
+                output_record = [name]
             if parts:
                 if isinstance(parts, list):
                     if "MAIN" in parts:
