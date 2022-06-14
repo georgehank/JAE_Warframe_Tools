@@ -6,6 +6,15 @@
 # Uncommon and Rare parts of already (so it's "safe" to run those
 # relics without refining)
 
+try:
+    import builtins
+    builtins.profile
+except AttributeError:
+    print("profile not defined")
+    def profile(fn):
+        return fn
+    builtins.profile = profile
+
 import os
 
 from copy import deepcopy
@@ -108,11 +117,12 @@ def determine_safe(filename):
         os.rename(base_name+'.new', base_name)
 
 
+@profile
 def main():
     parser = ArgumentParser()
     parser.add_argument("args", nargs="*")
     args = parser.parse_args()
-    print(args)
+    # print(args)
 
     if not args.args:
         # No arguments: work on all Primes.Owned.* files.
