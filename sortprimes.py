@@ -159,6 +159,8 @@ def read_records(filename):
             records[main] = _parts
         elif category == 'sentinel':
             assert (value == 1 for value in blueprint['components'].values())
+        elif category == 'archwing':
+            assert (value == 1 for value in blueprint['components'].values())
         else:
             raise NotImplementedError("Blueprint category '%s' not handled" % category)
 
