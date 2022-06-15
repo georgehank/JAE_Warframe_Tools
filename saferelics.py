@@ -6,14 +6,11 @@
 # Uncommon and Rare parts of already (so it's "safe" to run those
 # relics without refining)
 
+import builtins
 try:
-    import builtins
     builtins.profile
 except AttributeError:
-    print("profile not defined")
-    def profile(fn):
-        return fn
-    builtins.profile = profile
+    builtins.profile = lambda fn: fn
 
 import os
 

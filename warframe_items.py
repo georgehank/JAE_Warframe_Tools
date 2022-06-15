@@ -2,6 +2,12 @@
 
 # Read warframe-items/data/json/All.json, extracting the data I need.
 
+import builtins
+try:
+    builtins.profile
+except AttributeError:
+    builtins.profile = lambda fn: fn
+
 from pprint import pprint
 import json
 import operator
