@@ -105,13 +105,13 @@ def _analyze():
         categories.add(item['category'])
         #sliced_item = dict(zip(all_keys, getter(item)))
         name = item['name']
-        if 'Prime' in item['name']:
+        if 'Prime' in name:
             if item['category'] in ('Glyphs', 'Skins', 'Node', 'Mods'):
                 continue
             if 'omegaAttenuation' in item:
-                assert 'disposition' in item, item['name']
+                assert 'disposition' in item, name
             if 'disposition' in item:
-                assert 'omegaAttenuation' in item, item['name']
+                assert 'omegaAttenuation' in item, name
                 dispositions[item['disposition']].add(item['omegaAttenuation'])
             if name in [
                     'Artemis Bow Prime', # Ivara Prime's exalted weapon
@@ -165,10 +165,12 @@ def _analyze():
             if category == "Warframes":
                 assert components == dict(Blueprint=1, Chassis=1, Systems=1, Neuroptics=1), (components, name, item)
             assert name.endswith( ' Prime'), name
-            _blueprints[name[:-6]] = _blueprints.get(name[:-6], {})
-            _blueprints[name[:-6]]['components'] = components
+            name = name[:-6]
+            _blueprints[name] = _blueprints.get(name, {})
+            _blueprints[name]['components'] = components
+            _blueprints[name]['vaulted'] = item.get('vaulted', False)
             try:
-                _blueprints[name[:-6]]['category'] = BLUEPRINT_CATEGORY[category]
+                _blueprints[name]['category'] = BLUEPRINT_CATEGORY[category]
             except:
                 print(name)
                 raise
