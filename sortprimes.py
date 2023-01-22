@@ -21,6 +21,7 @@ from warframe_items import Blueprints
 
 output_separator = "  |  "
 
+@profile
 def read_records(filename):
     blueprints = Blueprints()
 
@@ -59,6 +60,7 @@ def read_records(filename):
                 else:
                     parts[0].append(line.rstrip())
 
+
         updates = []
         if updates_from:
             for line in lines[updates_from:]:
@@ -67,6 +69,7 @@ def read_records(filename):
 
         lines = sum(parts, []) + updates
         for line in lines:
+
             if not line:
                 continue
             if line.startswith(" "):
@@ -87,20 +90,18 @@ def read_records(filename):
                         records[main] = []
                 else:
 
+
                     # Start line might contain a part, like "Baza Barrel".
                     # Create new record or add to existing
                     prefix = 1
                     while "looping":
-                        #print("LINE", repr(line))
-                        #print("PREFIX", prefix)
                         try:
                             _parts = line.split(None, prefix)
                         except:
                             raise
-                        #print("_PARTS", repr(_parts))
                         main = " ".join(_parts[:prefix])
                         part = " ".join(_parts[prefix:])
-                        #print("MAIN", repr(main))
+
                         if main in blueprints:
                             break
                         prefix += 1
@@ -113,6 +114,7 @@ def read_records(filename):
                     else:
                         records[main] = parts
                 parts = records[main]
+
 
     # pprint(records)
 
@@ -175,6 +177,8 @@ def read_records(filename):
 
     return records
 
+"""
+@profile
 def split_ncolumns(output_records, ncolumns, max_height):
     #print("split_ncolumns(%d,%s,%r,%r)" % (len(output_records), repr(output_records)[:100], ncolumns, max_height))
     if ncolumns == 1:
@@ -210,6 +214,43 @@ def split_ncolumns(output_records, ncolumns, max_height):
                     raise
             split += 1
 
+def split_columns(output_records, max_height):
+    # Now split into N balanced columns, where the second and
+    # following column cannot be taller than the first.  In fact, the
+    # n-th column shall never be longer than the (n-1)-th column.  So,
+    # each column is at most as tall as the preceding column.  FIXME:
+    # this code is for only two columns, extend for N.
+
+    # Since this is going into a file that is displayed in an Emacs
+    # window, and this Emacs' windows are 132x59, I want to restrict
+    # the height, and grow as many columns as needed/possible.
+    for ncolumns in range(1, 11):
+        splitter = split_ncolumns(output_records, ncolumns, max_height)
+        try:
+            columns, column_heights = next(splitter)
+            break
+        except StopIteration:
+            pass
+
+    return columns
+"""
+
+@profile
+def split_columns(output_records, max_height, height_last_column=None):
+    # Fill each column with as much stuff as fits until output_records
+    # is exhausted.
+    if output_records:
+        num_records = max_height
+        #loop:
+        while "loop":
+            column = sum(output_records[:num_records], [])
+            if len(column) <= max_height and (len(column) <= height_last_column if height_last_column is not None else True):
+                break
+            num_records -= 1
+        return [column] + split_columns(output_records[num_records:], max_height, height_last_column=len(column))
+    return []
+
+@profile
 def sort(filename, width=None, height=None):
     # Format, while splitting in two columns.
 
@@ -249,22 +290,7 @@ def sort(filename, width=None, height=None):
                         raise
         output_records.append(output_record)
 
-    # Now split into N balanced columns, where the second and
-    # following column cannot be taller than the first.  In fact, the
-    # n-th column shall never be longer than the (n-1)-th column.  So,
-    # each column is at most as tall as the preceding column.  FIXME:
-    # this code is for only two columns, extend for N.
-
-    # Since this is going into a file that is displayed in an Emacs
-    # window, and this Emacs' windows are 132x59, I want to restrict
-    # the height, and grow as many columns as needed/possible.
-    for ncolumns in range(1, 11):
-        splitter = split_ncolumns(output_records, ncolumns, height)
-        try:
-            columns, column_heights = next(splitter)
-            break
-        except StopIteration:
-            pass
+    columns = split_columns(output_records, height)
 
     # Make all columns as wide as needed.
     column_widths = [max(len(x) for x in column) for column in columns]
@@ -288,6 +314,7 @@ def sort(filename, width=None, height=None):
     os.rename(filename, filename+".bak")
     os.rename(filename+".new", filename)
 
+@profile
 def main():
     parser = ArgumentParser()
     parser.add_argument("--height", type=int, default=0)
