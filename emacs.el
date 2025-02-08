@@ -1,5 +1,9 @@
 ;; -*- lexical-binding: t -*-
 
+(defalias 'loop 'cl-loop)
+(defalias 'first 'cl-first)
+(defalias 'second 'cl-second)
+
 (defvar warframe:relic-okay-buffers nil
   "List of buffers that have the $account.$era.OK files.")
 
