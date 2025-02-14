@@ -148,11 +148,13 @@ left, relics on the right."
 (define-key warframe-mode-map (kbd "C-c +") 'warframe:add-prime-component)
 (define-key warframe-mode-map (kbd "C-c C-u") 'warframe:run-update)
 
-(defun warframe-mode ()
-  (interactive)
-  (setq major-mode 'warframe-mode)
-  (setq mode-name "Warframe PRIMES")
-  (use-local-map warframe-mode-map)
+(define-derived-mode warframe-mode fundamental-mode "Warframe" nil
+  :interactive nil
+  ;; Body: We set all such buffers to auto-revert, but that may
+  ;; change.  Currently, there are only *.Primes (with list of Prime
+  ;; parts) and $ERA.OK (with lists of relics that need no upgrading)
+  ;; buffers, and these all need to auto revert.
+  (auto-revert-mode)
   )
 
 (defun Warframe ()
