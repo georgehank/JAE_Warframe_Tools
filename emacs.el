@@ -17,7 +17,7 @@ The era is stored as a buffer-local variable in the account's
 \".Primes\" buffer.")
 
 (defvar warframe:current-era nil
-  "The currently chose era for the account this is set for.
+  "The currently chosen era for the account this is set for.
 This is a buffer local")
 (make-variable-buffer-local 'warframe:current-era)
 (setopt desktop-locals-to-save (cons 'warframe:current-era desktop-locals-to-save))
