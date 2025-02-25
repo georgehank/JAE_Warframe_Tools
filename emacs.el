@@ -20,6 +20,7 @@ The era is stored as a buffer-local variable in the account's
   "The currently chose era for the account this is set for.
 This is a buffer local")
 (make-variable-buffer-local 'warframe:current-era)
+(setopt desktop-locals-to-save (cons 'warframe:current-era desktop-locals-to-save))
 
 ;; helper fn that does what Python's list[:n] does
 (defun first-n (n list)
