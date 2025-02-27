@@ -45,7 +45,8 @@ $account.Primes on the left.
     (loop for account in warframe:accounts
           do (save-excursion
                (set-buffer (find-file-noselect (concat directory account ".Primes")))
-               (warframe-mode))
+               (when (not (eq major-mode 'warframe-mode))
+                 (warframe-mode)))
           do (loop for era in '("LITH" "MESO" "NEO" "AXI")
                    do (let ((okay-filename (concat directory account "." era ".OK")))
                         (add-to-list 'warframe:relic-okay-buffers (save-excursion
@@ -62,7 +63,10 @@ changes to match them."
   ;; First, set the buffers that need to be left and right.
   (let* ((left-buffer (get-buffer (concat warframe:current-account ".Primes")))
          (right-buffer (get-buffer (with-current-buffer left-buffer
-                                     (concat warframe:current-account "." (upcase warframe:current-era) ".OK"))))
+                                     (concat warframe:current-account "."
+                                             (upcase (progn (when (null warframe:current-era) (warframe:switch-era))
+                                                            warframe:current-era))
+                                             ".OK"))))
          (window-list (window-list)))
     (when (/= (length window-list) 2)
       ;; We don't have two windows.  Delete all windows save one, then split
@@ -117,6 +121,8 @@ left, relics on the right."
     (completing-read "Warframe Relic Era: " '("Lith" "Meso" "Neo" "Axi") nil t nil nil "Lith")))
 
 (defun warframe:switch-era (&optional keep-window-configuration ignore-mode)
+  "Switch the era associated with this *.Primes buffer.
+`keep-window-configuration', if set, means we don't call setup-display at the end."
   (interactive)
   (when (or ignore-mode
             (eq major-mode 'warframe-mode))
@@ -149,6 +155,61 @@ left, relics on the right."
 (define-key warframe-mode-map (kbd "C-c +") 'warframe:add-prime-component)
 (define-key warframe-mode-map (kbd "C-c C-u") 'warframe:run-update)
 
+(defface bold-red
+  '((t :inherit bold :foreground "#ff0000"))
+  "Bold red text.")
+(defface bold-green
+  '((t :inherit bold :foreground "#00aa00"))
+  "Bold green text.")
+
+(defun warframe:highlight-Primes ()
+  ;; The current buffer has been loaded fresh, or reverted because the
+  ;; file has changed.  Highlight what's needed.
+  (save-excursion
+    (beginning-of-buffer)
+    (while (search-forward "[D]" nil t)
+      (put-text-property (save-excursion
+                           (if (search-backward "|" (point-at-bol) t)
+                               (progn
+                                 (1+ (point)))
+                             (point-at-bol)))
+                         (- (point) 4)
+                         'face 'bold-green)
+      '(put-text-property (- (point) 2) (- (point) 1) 'face 'bold-green)))
+  (save-excursion
+    (beginning-of-buffer)
+    (while (search-forward "[V]" nil t)
+      (put-text-property (save-excursion
+                           (if (search-backward "|" (point-at-bol) t)
+                               (progn
+                                 (1+ (point)))
+                             (point-at-bol)))
+                         (- (point) 4)
+                         'face 'bold-red)
+      '(put-text-property (- (point) 2) (- (point) 1) 'face 'bold-red)
+      ))
+  (save-excursion
+    (beginning-of-buffer)
+    (while (search-forward "[D V]" nil t)
+      (put-text-property (save-excursion
+                           (if (search-backward "|" (point-at-bol) t)
+                               (progn
+                                 (1+ (point)))
+                             (point-at-bol)))
+                         (- (point) 6)
+                         'face 'bold-green)
+
+      '(put-text-property (- (point) 4) (- (point) 3) 'face 'bold-green)
+      '(put-text-property (- (point) 2) (- (point) 1) 'face 'bold-red)
+      ))
+  (set-buffer-modified-p nil)
+  )
+
+(defun warframe:after-revert-hook ()
+  (warframe:highlight-Primes))
+
+(add-hook 'after-revert-hook #'warframe:after-revert-hook)
+
 (define-derived-mode warframe-mode fundamental-mode "Warframe" nil
   :interactive nil
   ;; Body: We set all such buffers to auto-revert, but that may
@@ -156,6 +217,8 @@ left, relics on the right."
   ;; parts) and $ERA.OK (with lists of relics that need no upgrading)
   ;; buffers, and these all need to auto revert.
   (auto-revert-mode)
+  ;; Highlight stuff
+  (warframe:highlight-Primes)
   )
 
 (defun Warframe ()
