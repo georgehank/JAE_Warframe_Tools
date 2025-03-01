@@ -92,19 +92,40 @@ def determine_safe(filename):
             print(relic_name)
             raise
 
-    safe_relics = defaultdict(list)
+    safe_relics = {}
     for relic_name, relic in cand_relics.items():
         relic_era, relic_id = relic_name.split()
         relic_id_letter = relic_id[0]
         relic_id_number = int(relic_id[1:])
         if list(relic.keys()) == ['Common']:
-            safe_relics[relic_era].append((relic_id_letter, relic_id_number))
+            safe_relics[relic_era] = safe_relics.get(relic_era, {})
+            safe_relics[relic_era][relic_id_letter] = safe_relics[relic_era].get(relic_id_letter, [])
+            safe_relics[relic_era][relic_id_letter].append(relic_id_number)
 
     for relic_era in safe_relics:
         base_name = "%s.%s.OK" % (account, relic_era.upper())
         with open(base_name+".new", "w") as stream:
-            for relic_id_letter, relic_id_number in sorted(safe_relics[relic_era]):
-                stream.write("%s%d\n" % (relic_id_letter, relic_id_number))
+            index = 0
+            while "looping":
+                start_of_line = True
+                exhausted = True
+                # Write a line, going through all letters
+                for relic_id_letter in sorted(safe_relics[relic_era]):
+                    if index < len(safe_relics[relic_era][relic_id_letter]):
+                        relic_id_number = sorted(safe_relics[relic_era][relic_id_letter])[index]
+                        exhausted = False
+                        output = "%s%d" % (relic_id_letter, relic_id_number)
+                    else:
+                        output = ""
+                    if start_of_line:
+                        start_of_line = False
+                    else:
+                        stream.write(" ")
+                    stream.write("%-3s" % output)
+                stream.write("\n")
+                if exhausted:
+                    break
+                index += 1
         try:
             os.remove(base_name+".bak")
         except FileNotFoundError:
