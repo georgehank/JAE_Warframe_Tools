@@ -24,6 +24,7 @@ from collections import defaultdict
 from warframe_items import Relics, Blueprints
 from sortprimes import read_records
 
+@profile
 def determine_safe(filename):
     records = read_records(filename)
     relics = Relics()
@@ -73,7 +74,8 @@ def determine_safe(filename):
                     if part == "MAIN":
                         part = "Blueprint"
                     else:
-                        part = part + " Blueprint"
+                        if blueprint['category'] == "warframe":
+                            part = part + " Blueprint"
                     # Grab the relics that can drop these.
                     for relic, rarity in list(relics.find_drops(key+' '+part, with_rarity=True)):
                         if relic not in cand_relics:
@@ -122,13 +124,14 @@ def main():
     # print(args)
 
     if not args.args:
-        # No arguments: work on all Primes.Owned.* files.
+        # No arguments: work on all *.Primes files.
         args.args = [x for x in os.listdir(".") if (x.endswith("Primes")
                                                     and x.count(".") == 1
+                                                    and not x.startswith("TEST")
                                                     and not x.endswith("~")
                                                     and not x.endswith(".new")
                                                     and not x.endswith(".bak"))]
-    print(args)
+    # print(args)
 
     for file in args.args:
         determine_safe(file)
