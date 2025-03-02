@@ -219,6 +219,9 @@ left, relics on the right."
   (auto-revert-mode)
   ;; Highlight stuff
   (warframe:highlight-Primes)
+  ;; Do not do electric-indent.  It actually sucks as a global mode
+  ;; and should default to OFF
+  (electric-indent-local-mode -1)
   )
 
 (defun Warframe ()
