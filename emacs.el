@@ -178,6 +178,17 @@ left, relics on the right."
       '(put-text-property (- (point) 2) (- (point) 1) 'face 'bold-green)))
   (save-excursion
     (beginning-of-buffer)
+    (while (search-forward "[C]" nil t)
+      (put-text-property (save-excursion
+                           (if (search-backward "|" (point-at-bol) t)
+                               (progn
+                                 (1+ (point)))
+                             (point-at-bol)))
+                         (- (point) 4)
+                         'face 'bold-green)
+      '(put-text-property (- (point) 2) (- (point) 1) 'face 'bold-green)))
+  (save-excursion
+    (beginning-of-buffer)
     (while (search-forward "[V]" nil t)
       (put-text-property (save-excursion
                            (if (search-backward "|" (point-at-bol) t)
@@ -191,6 +202,20 @@ left, relics on the right."
   (save-excursion
     (beginning-of-buffer)
     (while (search-forward "[D V]" nil t)
+      (put-text-property (save-excursion
+                           (if (search-backward "|" (point-at-bol) t)
+                               (progn
+                                 (1+ (point)))
+                             (point-at-bol)))
+                         (- (point) 6)
+                         'face 'bold-green)
+
+      '(put-text-property (- (point) 4) (- (point) 3) 'face 'bold-green)
+      '(put-text-property (- (point) 2) (- (point) 1) 'face 'bold-red)
+      ))
+  (save-excursion
+    (beginning-of-buffer)
+    (while (search-forward "[C V]" nil t)
       (put-text-property (save-excursion
                            (if (search-backward "|" (point-at-bol) t)
                                (progn
