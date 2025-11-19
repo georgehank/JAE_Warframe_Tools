@@ -178,7 +178,8 @@ def read_records(filename):
             if _parts != {"DONE":1}:
                 have = set(part if part!= "MAIN" else "Blueprint" for part in _parts)
                 if need == have:
-                    print("%s HAS ALL PARTS OF %r" % (filename.split(".")[0], main))
+                    parts.append("COMPLETE")
+                    # print("%s HAS ALL PARTS OF %r" % (filename.split(".")[0], main))
         elif category == 'weapon':
             components = blueprint['components']
             have_all = True
@@ -198,7 +199,8 @@ def read_records(filename):
                     else:
                         have_all = False
             if have_all:
-                print("%s HAS ALL PARTS OF %r" % (filename.split(".")[0], main))
+                _parts["COMPLETE"] = 1
+                # print("%s HAS ALL PARTS OF %r" % (filename.split(".")[0], main))
             records[main] = _parts
         elif category == 'sentinel':
             assert (value == 1 for value in blueprint['components'].values())
@@ -208,7 +210,7 @@ def read_records(filename):
             raise NotImplementedError("Blueprint category '%s' not handled" % category)
 
 
-    #pprint(records)
+    # pprint(records)
 
     return records
 
@@ -303,16 +305,20 @@ def sort(filename, width=None, height=None):
     # First, we make blocks of lines, one block for each record
     output_records = []
     for name, parts in sorted(records.items()):
+        markers = []
         if "DONE" in parts:
-            if blueprints[name]['vaulted']:
-                output_record = [name + " [D V]"]
-            else:
-                output_record = [name + " [D]"]
+            markers.append("D")
+        elif "COMPLETE" in parts:
+            markers.append("COMPLETE")
+            del parts["COMPLETE"]
+        if blueprints[name]['vaulted']:
+            markers.append("V")
+
+        if markers:
+            output_record = [name + " [" + " ".join(markers) + "]"]
         else:
-            if blueprints[name]['vaulted']:
-                output_record = [name + " [V]"]
-            else:
-                output_record = [name]
+            output_record = [name]
+        if "DONE" not in parts:
             if parts:
                 if isinstance(parts, list):
                     if "MAIN" in parts:
@@ -363,7 +369,7 @@ def main():
     parser.add_argument("--width", type=int, default=0)
     parser.add_argument("accounts", nargs="*")
     args = parser.parse_args()
-    #print(args)
+    # print(args)
 
     if not args.accounts:
         # No arguments: work on all Primes.Owned.* files.
@@ -373,7 +379,7 @@ def main():
                                                     and not x.endswith("~")
                                                     and not x.endswith(".new")
                                                     and not x.endswith(".bak"))]
-    #print(args)
+    # print(args)
 
     #print("DEBUG::main")
     for file in args.accounts:
