@@ -20,6 +20,7 @@ from pprint import pprint
 from argparse import ArgumentParser
 
 from collections import defaultdict
+from itertools import zip_longest
 
 from warframe_items import Relics, Blueprints
 from sortprimes import read_records
@@ -93,6 +94,7 @@ def determine_safe(filename):
             raise
 
     safe_relics = {}
+    fully_mined_relics = {}
     for relic_name, relic in cand_relics.items():
         relic_era, relic_id = relic_name.split()
         relic_id_letter = relic_id[0]
@@ -102,30 +104,48 @@ def determine_safe(filename):
             safe_relics[relic_era][relic_id_letter] = safe_relics[relic_era].get(relic_id_letter, [])
             safe_relics[relic_era][relic_id_letter].append(relic_id_number)
 
+            # Make list of supersafe relics, where I have *every* item.
+            if not relic["Common"] and "Rare" not in relic and "Uncommon" not in relic:
+                # All items removed, we have everything the relic can contain, so
+                fully_mined_relics[relic_era] = fully_mined_relics.get(relic_era, [])
+                fully_mined_relics[relic_era].append((relic_id_letter, relic_id_number))
+
+
     for relic_era in safe_relics:
         base_name = "%s.%s.OK" % (account, relic_era.upper())
         with open(base_name+".new", "w") as stream:
+
+            # Write out the safe relics in a nice column format, one
+            # column per letter.  I'm not *entirely* sure the below is
+            # really better than the one in the multi-line string
+            # under it, which was my first implementation.
+            # zip_longest is nice, but… dense
+            relic_id_letters = sorted(safe_relics[relic_era])
+            for numbers in zip_longest(*(sorted(safe_relics[relic_era][letter]) for letter in relic_id_letters), fillvalue=None):
+                stream.write(" ".join("%-3s" % (("%s%d" % (letter, number)) if number else "") for (letter, number) in zip(relic_id_letters, numbers)))
+                stream.write("\n")
+
+            """
             index = 0
             while "looping":
                 start_of_line = True
                 exhausted = True
+                output_line = []
                 # Write a line, going through all letters
                 for relic_id_letter in sorted(safe_relics[relic_era]):
                     if index < len(safe_relics[relic_era][relic_id_letter]):
                         relic_id_number = sorted(safe_relics[relic_era][relic_id_letter])[index]
                         exhausted = False
-                        output = "%s%d" % (relic_id_letter, relic_id_number)
+                        output_item = "%s%d" % (relic_id_letter, relic_id_number)
                     else:
-                        output = ""
-                    if start_of_line:
-                        start_of_line = False
-                    else:
-                        stream.write(" ")
-                    stream.write("%-3s" % output)
-                stream.write("\n")
+                        output_item = ""
+                    output_line.append("%-3s" % output_item)
+                stream.write(" ".join(output_line) + "\n")
                 if exhausted:
                     break
                 index += 1
+            """
+
         try:
             os.remove(base_name+".bak")
         except FileNotFoundError:
@@ -136,6 +156,12 @@ def determine_safe(filename):
             pass
         os.rename(base_name+'.new', base_name)
 
+    """
+    # FIXME: format this somewhat nicer
+    for relic_era in ["Lith", "Meso", "Neo", "Axi"]:
+        for id_letter, id_number in sorted(fully_mined_relics[relic_era]):
+            print(f"{relic_era} {id_letter}{id_number}")
+    """
 
 @profile
 def main():
