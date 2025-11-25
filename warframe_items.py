@@ -83,6 +83,9 @@ class Blueprints:
         # print("Blueprints.__contains__(%r)" % key)
         return key in _blueprints
 
+    def keys(self):
+        return _blueprints.keys()
+
 def _analyze():
     global _relics
     global _blueprints
