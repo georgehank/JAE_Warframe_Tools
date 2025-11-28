@@ -109,6 +109,7 @@ def _analyze():
 
     # omegaAttenuation is the numeric value of the Riven "Disposition".
     categories = set()
+    all_tags = set()
     for item in all_json:
         categories.add(item['category'])
         #sliced_item = dict(zip(all_keys, getter(item)))
@@ -167,11 +168,17 @@ def _analyze():
                     _relics[relic_name][drop_class].add(drop['type'].replace(' Prime ', ' '))
             if category == "Warframes":
                 assert components == dict(Blueprint=1, Chassis=1, Systems=1, Neuroptics=1), (components, name, item)
+            if "tags" in item:
+                tags = set(x.lower() for x in item["tags"])
+                all_tags |= tags
+            else:
+                tags = set()
             assert name.endswith( ' Prime'), name
             name = name[:-6]
             _blueprints[name] = _blueprints.get(name, {})
             _blueprints[name]['components'] = components
-            _blueprints[name]['vaulted'] = item.get('vaulted', False)
+            _blueprints[name]['vaulted'] = False  if "never vaulted" in tags else item.get('vaulted', False)
+            _blueprints[name]["tags"] = tags
             try:
                 _blueprints[name]['category'] = BLUEPRINT_CATEGORY[category]
             except:
