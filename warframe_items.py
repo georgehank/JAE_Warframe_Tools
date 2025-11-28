@@ -165,7 +165,9 @@ def _analyze():
 
 
             if 'components' not in item:
+                print("MISSING COMPONENTS FOR", name)
                 pprint(item)
+                raise FUCKINGHELL
                 break
             components = {}
             for component in item['components']:
