@@ -111,12 +111,24 @@ def _analyze():
     categories = set()
     all_tags = set()
     for item in all_json:
-        categories.add(item['category'])
+        category = item['category']
+        categories.add(category)
         #sliced_item = dict(zip(all_keys, getter(item)))
         name = item['name']
+
         if 'Prime' in name:
-            if item['category'] in ('Glyphs', 'Skins', 'Node', 'Mods'):
+
+            if category in ('Glyphs', 'Sigils', 'Skins', 'Node', 'Mods'):
                 continue
+
+            if category == "Misc" and " Theme" in name:
+                # print("SKIP", name)
+                continue
+
+            if category == "Misc" and " Scene" in name:
+                print("SKIP", name)
+                continue
+
             if name in [
                     'Artemis Bow Prime', # Ivara Prime's exalted weapon
                     'Deconstructor Prime', # Automatically acquired by getting Helios Prime
@@ -137,7 +149,7 @@ def _analyze():
                     'Titan Extractor Prime', # Only from some Prime Packs
             ]:
                 continue
-            category = item['category']
+
 
             if 'components' not in item:
                 pprint(item)
