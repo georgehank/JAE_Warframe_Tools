@@ -169,6 +169,8 @@ def _analyze():
                 pprint(item)
                 raise FUCKINGHELL
                 break
+            if item["category"] == "Misc":
+                raise Exception(f"HELL: {item['name']}")
             components = {}
             for component in item['components']:
                 component_name, component_count = component['name'], component['itemCount']
