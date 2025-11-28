@@ -140,6 +140,7 @@ def _analyze():
                     'Garuda Prime Talons', # Garuda Prime's exalted weapon
                     'Iron Staff Prime', # Wukong Prime's exalted
                     'Lato Prime', # "Founders" exclusive
+                    'Landslide Fists Prime', # Atlas Prime's exalted weapon, added March 2025
                     'Prime Laser Rifle', # Auto via Wyrm Prime
                     'Regulators Prime', # Mesa Prime's exalted
                     'Skana Prime', # Third "Founders" exclusive item
@@ -147,6 +148,18 @@ def _analyze():
                     'Valkyr Prime Talons', # Valkyr Prime's exalted
                     'Distilling Extractor Prime', # Only from some Prime Packs
                     'Titan Extractor Prime', # Only from some Prime Packs
+                    'Venari Prime', # Khora's familiar, Venari
+                    'Desert Wind Prime', # Baruuk's exalted
+                    'Balefire Charger Prime', # Hildryn's exalted
+                    'Burst Laser Prime', # Auto via Shade Prime
+                    'Shadow Claws Prime', # Sevagoth's Prime
+                    'Verglas Prime', # Auto via Nautilus Prime
+                    'Shadow Clones Prime', # Ash's exalted weapon
+                    'Shattered Lash Prime', # Gara's exalted
+                    'Whipclaw Prime', # Kohra's exalted
+
+                    'Gotva Prime', # From Baro Ki'Teer
+
             ]:
                 continue
 
