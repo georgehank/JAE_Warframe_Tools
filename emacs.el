@@ -175,18 +175,16 @@ left, relics on the right."
                              (point-at-bol)))
                          (- (point) 4)
                          'face 'bold-green)
-      '(put-text-property (- (point) 2) (- (point) 1) 'face 'bold-green)))
+      ;;(put-text-property (- (point) 2) (- (point) 1) 'face 'bold-green)
+      ))
   (save-excursion
     (beginning-of-buffer)
-    (while (search-forward "[C]" nil t)
-      (put-text-property (save-excursion
-                           (if (search-backward "|" (point-at-bol) t)
-                               (progn
-                                 (1+ (point)))
-                             (point-at-bol)))
-                         (- (point) 4)
+    (while (search-forward "[COMPLETE]" nil t)
+      (put-text-property (- (point) 9)
+                         (- (point) 1)
                          'face 'bold-green)
-      '(put-text-property (- (point) 2) (- (point) 1) 'face 'bold-green)))
+      ;;(put-text-property (- (point) 2) (- (point) 1) 'face 'bold-green)
+      ))
   (save-excursion
     (beginning-of-buffer)
     (while (search-forward "[V]" nil t)
@@ -197,7 +195,7 @@ left, relics on the right."
                              (point-at-bol)))
                          (- (point) 4)
                          'face 'bold-red)
-      '(put-text-property (- (point) 2) (- (point) 1) 'face 'bold-red)
+      ;;(put-text-property (- (point) 2) (- (point) 1) 'face 'bold-red)
       ))
   (save-excursion
     (beginning-of-buffer)
@@ -210,22 +208,18 @@ left, relics on the right."
                          (- (point) 6)
                          'face 'bold-green)
 
-      '(put-text-property (- (point) 4) (- (point) 3) 'face 'bold-green)
-      '(put-text-property (- (point) 2) (- (point) 1) 'face 'bold-red)
+      ;;(put-text-property (- (point) 4) (- (point) 3) 'face 'bold-green)
+      ;;(put-text-property (- (point) 2) (- (point) 1) 'face 'bold-red)
       ))
   (save-excursion
     (beginning-of-buffer)
-    (while (search-forward "[C V]" nil t)
-      (put-text-property (save-excursion
-                           (if (search-backward "|" (point-at-bol) t)
-                               (progn
-                                 (1+ (point)))
-                             (point-at-bol)))
-                         (- (point) 6)
+    (while (search-forward "[COMPLETE V]" nil t)
+      (put-text-property (- (point) 11)
+                         (- (point) 3)
                          'face 'bold-green)
 
-      '(put-text-property (- (point) 4) (- (point) 3) 'face 'bold-green)
-      '(put-text-property (- (point) 2) (- (point) 1) 'face 'bold-red)
+      ;;(put-text-property (- (point) 4) (- (point) 3) 'face 'bold-green)
+      ;;(put-text-property (- (point) 2) (- (point) 1) 'face 'bold-red)
       ))
   (set-buffer-modified-p nil)
   )

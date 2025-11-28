@@ -89,3 +89,35 @@ and
    <part B>
    <part C>
 
+* Speed up column splitting
+
+Be simple and dumb: make every column, starting with the first, as
+long as it takes within the height.  Don't try to keep columns further
+right shorter.
+
+EDIT: columns further right *have* to less than or equal in length to
+preceding columns, or the output gets messed up.  We'd get
+
+A             |  B
+   part of A  |     part of B
+   part of B
+
+or, with fixed outputs:
+
+A
+   part of A  |  B
+              |     part of B
+              |     part of B
+
+Both ugly.
+
+* Do split *.Primes lists
+
+One list, that is usually not shown, $account.Primes.  Several
+$account.$era.Primes, that show all the items that you get from relics
+of that era.  Makes lists (hopefully!) smaller and more quickly
+scannable.
+
+Newly acquired items get added with warframe:add-prime-component
+(which is already a stub in emacs.el and bound to "C-C +")
+

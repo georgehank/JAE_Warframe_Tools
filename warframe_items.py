@@ -107,6 +107,8 @@ def _analyze():
     _relics = dict()
     _blueprints = dict()
 
+    # We read only Primes.
+
     # omegaAttenuation is the numeric value of the Riven "Disposition".
     categories = set()
     all_tags = set()
@@ -174,14 +176,18 @@ def _analyze():
             components = {}
             for component in item['components']:
                 component_name, component_count = component['name'], component['itemCount']
-                # Skip these:
-                if component_name in ['Orokin Cell', 'Oxium', 'Nitain Extract']:
+                # Skip these, because they don't have blueprints and
+                # thus don't drop from relics.  But I want to handle
+                # those too now!
+                if component_name in ['Orokin Cell', 'Nitain Extract']:
                     continue
                 if component_name in components:
                     assert component_count == 1
                     components[component_name] += 1
                 else:
                     components[component_name] = component_count
+
+                # FIXME: needs to work for non-Primes.  Simple: add a fork for relic source and non-relic source
                 for drop in component['drops']:
                     location = drop['location']
                     assert ' Relic (' in location or location.endswith(' Relic'), drop
