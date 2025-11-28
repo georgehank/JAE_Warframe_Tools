@@ -109,7 +109,6 @@ def _analyze():
 
     # omegaAttenuation is the numeric value of the Riven "Disposition".
     categories = set()
-    dispositions = defaultdict(set)
     for item in all_json:
         categories.add(item['category'])
         #sliced_item = dict(zip(all_keys, getter(item)))
@@ -117,11 +116,6 @@ def _analyze():
         if 'Prime' in name:
             if item['category'] in ('Glyphs', 'Skins', 'Node', 'Mods'):
                 continue
-            if 'omegaAttenuation' in item:
-                assert 'disposition' in item, name
-            if 'disposition' in item:
-                assert 'omegaAttenuation' in item, name
-                dispositions[item['disposition']].add(item['omegaAttenuation'])
             if name in [
                     'Artemis Bow Prime', # Ivara Prime's exalted weapon
                     'Deconstructor Prime', # Automatically acquired by getting Helios Prime
@@ -185,9 +179,7 @@ def _analyze():
                 raise
     # pprint(_blueprints)
     # print(categories)
-    for key, values in dispositions.items():
-        dispositions[key] = sorted(values)
-    # pprint(dict(dispositions))
+
     for relic_name, drops in _relics.items():
         for drop_class, drop_set in drops.items():
             drops[drop_class] = sorted(drop_set)
