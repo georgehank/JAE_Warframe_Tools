@@ -7,6 +7,39 @@ from funcsignature import funcsignature
 
 from warframe_items import Blueprints
 
+def split_main_part(line):
+    print(funcsignature(), end="")
+    blueprints = Blueprints()
+    print("DEBUG::split_main_part::[after Blueprints()]")
+    prefix = 1
+    main = None
+    part = None
+    _parts = None
+    while "looping":
+        try:
+            _parts = line.split(None, prefix)
+        except:
+            raise
+        main = " ".join(_parts[:prefix])
+        part = " ".join(_parts[prefix:])
+
+        print(f"DEBUG::read_records::split_main_part::[{prefix=} {_parts=} {main=} {part=}]")
+
+        # Test for the proper Prime version
+        if (main + " Prime") in blueprints:
+            break
+        """
+        else:
+            pprint(blueprints.keys())
+            print(main, part, _parts, prefix)
+            raise HELL
+        """
+        prefix += 1
+
+
+    print(f"DEBUG::  {funcsignature()}=({main=},{part=})")
+    return main, part
+
 @profile
 def read_records(filename):
     print(funcsignature(), end="")
@@ -56,94 +89,30 @@ def read_records(filename):
         # UPDATES (NEW ITEMS) GO AT THE END *****SEPARATED BY ONE BLANK LINE*****
         updates = []
         if updates_from:
-            for line in lines[updates_from:]:
+            assert not lines[updates_from].strip(), lines[updates_from:]
+            for line in lines[updates_from+1:]:
                 assert '|' not in line
-                updates.append(line.rstrip())
+                updates.append(line.strip())
 
 
 
         # print(f"DEBUG::read_records::[{updates=}]")
 
-        # We read the file completely. FIXME: close the file right
-        # after readlines()!
+    # We read the file completely. FIXME: close the file right
+    # after readlines()!
 
-        # We now split the data into records, a dict indexed by the
-        # prime.
+    # We now split the data into records, a dict indexed by the
+    # prime.
 
-        lines = sum(parts, []) + updates
-        for line in lines:
-            # print(f'DEBUG::read_records::[{line=}]')
-            sys.stdout.flush()
-            if not line:
-                continue
-            if line.startswith(" "):
-                # line is a continuation, and it *must* contain a part
-                parts.append(line.strip())
-            else:
-                # If line ends in "VAULTED", it's the main, there's no part affixed.
-                match = re.match(r"(?P<main>.*) \[(?P<done_tag>.*)\]", line)
-                if match:
-                    #  There's a [] DONE/VAULTED marker, read it.
-                    main = match.group("main")
-                    # done_tag because we're not interested in it
-                    # being marked VAULTED, that one comes on output
-                    # from warframe-items.
-                    done_tag = "D" in match.group("done_tag")
-                    if done_tag:
-                        # Cannot have been seen yet
-                        assert main not in records
-                        records[main] = ["DONE"]
-                    else:
-                        # Cannot have been seen yet
-                        assert main not in records, (main, records[main])
-                        records[main] = []
-                else:
-
-
-                    # Start line might contain a part, like "Baza Barrel".
-                    # Create new record or add to existing
-                    prefix = 1
-                    main = None
-                    part = None
-                    _parts = None
-                    while "looping":
-                        try:
-                            _parts = line.split(None, prefix)
-                        except:
-                            raise
-                        main = " ".join(_parts[:prefix])
-                        part = " ".join(_parts[prefix:])
-
-                        # print(f"DEBUG::read_records::[looping]::[{prefix=} {_parts=} {main=} {part=}]")
-
-                        # Test for the proper Prime version
-                        if (main + " Prime") in blueprints:
-                            break
-                        """
-                        else:
-                            pprint(blueprints.keys())
-                            print(main, part, _parts, prefix)
-                            raise HELL
-                        """
-                        prefix += 1
-                    if part:
-                        parts = [part]
-                    else:
-                        parts = []
-                    if main in records:
-                        records[main].extend(parts)
-                    else:
-                        records[main] = parts
-                parts = records[main]
-
-
-    # pprint(records)
-
-    # Go through records
-    for main, parts in records.items():
-        blueprint = blueprints[main +  " Prime"]
-        _parts = {}
-        for part in parts:
+    lines = sum(parts, [])
+    for line in lines:
+        # print(f'DEBUG::read_records::[{line=}]')
+        sys.stdout.flush()
+        if not line:
+            continue
+        if line.startswith(" "):
+            # line is a continuation, and it *must* contain a part
+            part = line.strip()
             try:
                 part, count = part.rsplit(None, 1)
             except ValueError:
@@ -156,38 +125,88 @@ def read_records(filename):
                 except ValueError:
                     part = part + ' ' + count
                     count = 1
-            _parts[part] = count
+            parts[part] = count
+        else:
+            # If line ends in a square bracketed part, it's the
+            # main, there's no part affixed, and the bracketed
+            # part are DONE/VAULTED markers.
+            match = re.match(r"(?P<main>.*) \[(?P<done_tag>.*)\]", line)
+            if match:
+                #  There's a [] DONE/VAULTED marker, read it.
+                main = match.group("main")
+                # done_tag because we're not interested in it
+                # being marked VAULTED, that one comes on output
+                # from warframe-items.
+                done_tag = "D" in match.group("done_tag")
+                if done_tag:
+                    # Cannot have been seen yet
+                    assert main not in records
+                    records[main] = {"DONE": True}
+                else:
+                    # Cannot have been seen yet
+                    assert main not in records, (main, records[main])
+                    records[main] = {}
+            else:
+                # This is the lead line of a prime item.  Add it
+                # to records but with an empty parts list,
+                # obviously.
+                main = line
+                records[main] = {}
+
+            parts = records[main]
+
+
+    for line in updates:
+        main, part = split_main_part(line)
+
+        if not part:
+            raise Exception(f"No part for update for {main}")
+        if main in records:
+            print(f"DEBUG::read_records::[updates]::[main-in-records]::[{main=} {records[main]=} {parts=}]")
+            if part in records[main]:
+                records[main][part] += 1
+        else:
+            print(f"DEBUG::read_records::[updates]::[main-in-records]::[{main=} {records[main]=} {parts=}]")
+            records[main] = {part: 1}
+
+    # pprint(records)
+    # raise HELL
+
+    # Go through records
+    for main, parts in records.items():
+        blueprint = blueprints[main +  " Prime"]
         category = blueprint['category']
+        parts["TYPE"] = category
         if category == 'warframe':
             assert (value == 1 for value in blueprint['components'].values())
             need = set(blueprint['components'])
-            if _parts != {"DONE":1}:
-                have = set(part if part!= "MAIN" else "Blueprint" for part in _parts)
+            if parts != {"DONE": True}:
+                have = set(part if part!= "MAIN" else "Blueprint" for part in parts)
                 if need == have:
-                    parts.append("COMPLETE")
+                    parts["COMPLETE"] = True
                     # print("%s HAS ALL PARTS OF %r" % (filename.split(".")[0], main))
         elif category == 'weapon':
-            components = blueprint['components']
-            have_all = True
-            for part in components:
-                if part == "Blueprint":
-                    if "MAIN" not in _parts:
-                        have_all = False
-                else:
-                    if part in _parts:
-                        have = _parts[part]
-                        need = components[part]
-                        if have > need:
-                            have = need
-                        if have < need:
+            if parts != {"DONE": True}:
+                components = blueprint['components']
+                have_all = True
+                for part in components:
+                    if part == "Blueprint":
+                        if "MAIN" not in parts:
                             have_all = False
-                        _parts[part] = (have, need)
                     else:
-                        have_all = False
-            if have_all:
-                _parts["COMPLETE"] = 1
-                # print("%s HAS ALL PARTS OF %r" % (filename.split(".")[0], main))
-            records[main] = _parts
+                        if part in parts:
+                            have = parts[part]
+                            need = components[part]
+                            if have > need:
+                                have = need
+                            if have < need:
+                                have_all = False
+                            parts[part] = (have, need)
+                        else:
+                            have_all = False
+                if have_all:
+                    parts["COMPLETE"] = 1
+                    # print("%s HAS ALL PARTS OF %r" % (filename.split(".")[0], main))
         elif category == 'sentinel':
             assert (value == 1 for value in blueprint['components'].values())
         elif category == 'archwing':

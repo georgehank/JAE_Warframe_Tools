@@ -129,12 +129,14 @@ def sort(filename, width=None, height=None):
             output_record = [name]
         if "DONE" not in parts:
             if parts:
-                if isinstance(parts, list):
+                if parts["TYPE"] in ["warframe", "sentinel", "archwing"]:
+                    del parts["TYPE"]
                     if "MAIN" in parts:
                         output_record += ["    MAIN"]
-                        parts.remove("MAIN")
+                        del parts["MAIN"]
                     output_record += ["    "+part for part in sorted(parts)]
-                elif isinstance(parts, dict):
+                elif parts["TYPE"] == "weapon":
+                    del parts["TYPE"]
                     if "MAIN" in parts:
                         output_record += ["    MAIN"]
                         del parts["MAIN"]
