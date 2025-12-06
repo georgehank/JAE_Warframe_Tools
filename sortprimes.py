@@ -131,7 +131,9 @@ def read_records(filename):
                         part = " ".join(_parts[prefix:])
 
                         # print(f"DEBUG::read_records::[looping]::[{prefix=} {_parts=} {main=} {part=}]")
-                        if main in blueprints:
+
+                        # Test for the proper Prime version
+                        if (main + " Prime") in blueprints:
                             break
                         """
                         else:
@@ -155,7 +157,7 @@ def read_records(filename):
 
     # Go through records
     for main, parts in records.items():
-        blueprint = blueprints[main]
+        blueprint = blueprints[main +  " Prime"]
         _parts = {}
         for part in parts:
             try:
@@ -311,7 +313,7 @@ def sort(filename, width=None, height=None):
         elif "COMPLETE" in parts:
             markers.append("COMPLETE")
             del parts["COMPLETE"]
-        if blueprints[name]['vaulted']:
+        if blueprints[name + " Prime"]['vaulted']:
             markers.append("V")
 
         if markers:

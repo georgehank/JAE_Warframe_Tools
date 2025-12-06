@@ -35,7 +35,7 @@ def determine_safe(filename):
     account = filename.split(".")[0]
 
     for key, parts in records.items():
-        blueprint = blueprints[key]
+        blueprint = blueprints[key + " Prime"]
         if blueprint['category'] == 'weapon':
             for part, have in parts.items():
                 if part == "DONE":
