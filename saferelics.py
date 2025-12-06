@@ -23,7 +23,7 @@ from collections import defaultdict
 from itertools import zip_longest
 
 from warframe_items import Relics, Blueprints
-from sortprimes import read_records
+from readprimes import read_records
 
 @profile
 def determine_safe(filename):
