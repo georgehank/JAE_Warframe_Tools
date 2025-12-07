@@ -162,12 +162,16 @@ def read_records(filename):
         if not part:
             raise Exception(f"No part for update for {main}")
         if main in records:
-            # print(f"DEBUG::read_records::[updates]::[main-in-records]::[{main=} {records[main]=} {parts=}]")
+            # print(f"DEBUG::read_records::[updates]::[main-in-records]::[{main=} {records[main]=} {part=}]")
             if part in records[main]:
                 records[main][part] += 1
+            else:
+                records[main][part] = 1
+            # print(f"DEBUG::read_records::[updates]::[main-in-records]::[{main=} {records[main]=} {part=}]")
         else:
-            # print(f"DEBUG::read_records::[updates]::[main-in-records]::[{main=} {records[main]=} {parts=}]")
+            # print(f"DEBUG::read_records::[updates]::[main-not-in-records]::[{main=} {part=}]")
             records[main] = {part: 1}
+            # print(f"DEBUG::read_records::[updates]::[main-not-in-records]::[{main=} {records[main]=} {part=}]")
 
     # pprint(records)
     # raise HELL
