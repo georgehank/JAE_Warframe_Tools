@@ -166,7 +166,10 @@ def read_records(filename):
             if part in records[main]:
                 records[main][part] += 1
             else:
-                records[main][part] = 1
+                if part == "DONE":
+                    records[main]["DONE"] = True
+                else:
+                    records[main][part] = 1
             # print(f"DEBUG::read_records::[updates]::[main-in-records]::[{main=} {records[main]=} {part=}]")
         else:
             # print(f"DEBUG::read_records::[updates]::[main-not-in-records]::[{main=} {part=}]")
