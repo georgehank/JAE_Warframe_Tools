@@ -123,20 +123,20 @@ def sort(filename, width=None, height=None):
         if blueprints[name + " Prime"]['vaulted']:
             markers.append("V")
 
+        category = blueprints[name + " Prime"]["category"]
+
         if markers:
             output_record = [name + " [" + " ".join(markers) + "]"]
         else:
             output_record = [name]
         if "DONE" not in parts:
             if parts:
-                if parts["TYPE"] in ["warframe", "sentinel", "archwing"]:
-                    del parts["TYPE"]
+                if category in ["warframe", "sentinel", "archwing"]:
                     if "MAIN" in parts:
                         output_record += ["    MAIN"]
                         del parts["MAIN"]
                     output_record += ["    "+part for part in sorted(parts)]
-                elif parts["TYPE"] == "weapon":
-                    del parts["TYPE"]
+                elif category == "weapon":
                     if "MAIN" in parts:
                         output_record += ["    MAIN"]
                         del parts["MAIN"]

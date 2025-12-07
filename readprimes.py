@@ -10,7 +10,7 @@ from warframe_items import Blueprints
 def split_main_part(line):
     print(funcsignature(), end="")
     blueprints = Blueprints()
-    print("DEBUG::split_main_part::[after Blueprints()]")
+    # print("DEBUG::split_main_part::[after Blueprints()]")
     prefix = 1
     main = None
     part = None
@@ -23,7 +23,7 @@ def split_main_part(line):
         main = " ".join(_parts[:prefix])
         part = " ".join(_parts[prefix:])
 
-        print(f"DEBUG::read_records::split_main_part::[{prefix=} {_parts=} {main=} {part=}]")
+        # print(f"DEBUG::read_records::split_main_part::[{prefix=} {_parts=} {main=} {part=}]")
 
         # Test for the proper Prime version
         if (main + " Prime") in blueprints:
@@ -37,14 +37,14 @@ def split_main_part(line):
         prefix += 1
 
 
-    print(f"DEBUG::  {funcsignature()}=({main=},{part=})")
+    # print(f"DEBUG::  {funcsignature()}=({main=},{part=})")
     return main, part
 
 @profile
 def read_records(filename):
     print(funcsignature(), end="")
     blueprints = Blueprints()
-    #print("DEBUG::read_records::[after Blueprints()]")
+    # print("DEBUG::read_records::[after Blueprints()]")
 
     with open(filename) as stream:
         records = {}
@@ -162,11 +162,11 @@ def read_records(filename):
         if not part:
             raise Exception(f"No part for update for {main}")
         if main in records:
-            print(f"DEBUG::read_records::[updates]::[main-in-records]::[{main=} {records[main]=} {parts=}]")
+            # print(f"DEBUG::read_records::[updates]::[main-in-records]::[{main=} {records[main]=} {parts=}]")
             if part in records[main]:
                 records[main][part] += 1
         else:
-            print(f"DEBUG::read_records::[updates]::[main-in-records]::[{main=} {records[main]=} {parts=}]")
+            # print(f"DEBUG::read_records::[updates]::[main-in-records]::[{main=} {records[main]=} {parts=}]")
             records[main] = {part: 1}
 
     # pprint(records)
@@ -176,7 +176,6 @@ def read_records(filename):
     for main, parts in records.items():
         blueprint = blueprints[main +  " Prime"]
         category = blueprint['category']
-        parts["TYPE"] = category
         if category == 'warframe':
             assert (value == 1 for value in blueprint['components'].values())
             need = set(blueprint['components'])
